@@ -1434,6 +1434,10 @@
     if (!form) return;
 
     var MAX_IMAGES = 10;
+    /* 등록 버튼의 문구는 화면 언어에 따라 i18n.js가 바꿉니다.
+       사진을 줄이거나 올리는 동안 다른 문구를 보여 주였다가 돌아올 때도
+       번역된 문구가 아니라 한국어 원문을 돌려놓아, 언어를 바꾸면 다시 번역됩니다. */
+    var SUBMIT_LABEL = '다락방에 걸기';
     var errorEl = form.querySelector('[data-form-error]');
     var fileInput = document.getElementById('work-image-file');
     var preview = document.getElementById('image-preview');
@@ -1553,7 +1557,6 @@
         }
 
         preparing = true;
-        var submitLabel = submit.textContent;
         var failed = 0;
         try {
           for (var i = 0; i < files.length; i++) {
@@ -1575,7 +1578,7 @@
         } finally {
           preparing = false;
           submit.disabled = false;
-          submit.textContent = submitLabel;
+          submit.textContent = SUBMIT_LABEL;
           renderImagePreview();
         }
         if (failed) {
@@ -1627,7 +1630,6 @@
       }
 
       submit.disabled = true;
-      var label = submit.textContent;
       submit.textContent = '거는 중…';
 
       try {
@@ -1659,7 +1661,7 @@
         showError(err && err.message ? err.message : '작품을 걸지 못했어요.');
       } finally {
         submit.disabled = false;
-        submit.textContent = label;
+        submit.textContent = SUBMIT_LABEL;
       }
     });
 
