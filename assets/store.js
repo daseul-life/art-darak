@@ -215,6 +215,37 @@
     return isFinite(n) ? n : 0;
   }
 
+  /* artworks.image_url 한 칸에 담긴 사진 주소를 배열로 풀어 줍니다.
+     · 사진 없음  : []
+     · 사진 1장   : ["https://..."]            (예전 작품의 지금 저장 모양)
+     · 사진 2장↑ : ["https://...", "..."]     (JSON 배열 문자열로 저장한 새 작품)
+     DB 컬럼(text)은 그대로 두고, 읽는 쪽에서만 모양을 맞춥니다. */
+  function parseImageUrls(raw) {
+    if (!raw) return [];
+
+    function clean(list) {
+      return list.map(function (url) {
+        return String(url == null ? '' : url).trim();
+      }).filter(function (url) { return !!url; });
+    }
+
+    if (Array.isArray(raw)) return clean(raw);
+
+    var value = String(raw).trim();
+    if (!value) return [];
+
+    if (value.charAt(0) === '[') {
+      try {
+        var list = JSON.parse(value);
+        if (Array.isArray(list)) return clean(list);
+      } catch (err) {
+        /* 배열이 아니면 아래에서 한 장짜리 주소로 다룹니다. */
+      }
+    }
+
+    return [value];
+  }
+
   function notify() {
     state.listeners.forEach(function (fn) {
       try { fn(state.profile); } catch (err) { console.error(err); }
@@ -1486,6 +1517,7 @@
     commentsForAuthor: commentsForAuthor,
     isLiked: isLiked,
     toggleLike: toggleLike,
+    parseImageUrls: parseImageUrls,
     uploadImage: uploadImage,
     listNotices: listNotices,
     activeNotice: activeNotice,

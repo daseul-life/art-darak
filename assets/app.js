@@ -364,12 +364,130 @@
     return 'art--field-' + (FIELD_KEY[work.field] || 'literature');
   }
 
+  /* 작품 사진은 예전처럼 한 장일 수도 있고, 새 작품처럼 여러 장일 수도 있습니다.
+     image_url 한 칸에 담긴 값을 항상 주소 배열로 풀어서 씁니다. */
+  function workImages(work) {
+    if (!work) return [];
+    var list = Store.parseImageUrls ? Store.parseImageUrls(work.image_url) : [];
+    if (!list.length && work.image_url) list = [String(work.image_url)];
+    return list;
+  }
+
   function artInner(work) {
-    if (work.image_url) {
-      return '<img src="' + esc(work.image_url) + '" alt="" loading="lazy">';
+    var images = workImages(work);
+    if (images.length) {
+      return '<img src="' + esc(images[0]) + '" alt="" loading="lazy">';
     }
     return '<span class="work__emoji" aria-hidden="true">' +
       esc(work.emoji || FIELD_EMOJI[work.field] || '✦') + '</span>';
+  }
+
+  /* 카드에서는 첫 사진만 보여 주고, 여러 장일 때만 작은 장수 배지를 붙입니다. */
+  function imageCountBadge(work) {
+    var images = workImages(work);
+    if (images.length < 2) return '';
+    return '<span class="work__count" aria-label="사진 ' + images.length + '장">' +
+      images.length + '장</span>';
+  }
+
+  /* 작품 보기의 사진 영역 — 한 장이면 지금처럼, 여러 장이면 넘겨 보는 카드뉴스로. */
+  function workMediaHTML(work) {
+    var images = workImages(work);
+    var stateChip = '<span class="work__state">' + esc(work.status) + '</span>';
+    var artBox = 'work-detail__art ' + artClass(work);
+    var attrs = ' data-field="' + esc(work.field) + '"';
+
+    if (images.length < 2) {
+      return '<div class="' + artBox + '"' + attrs + '>' +
+        artInner(work) + stateChip + '</div>';
+    }
+
+    var slides = images.map(function (url, index) {
+      return '<img class="work-gallery__slide" src="' + esc(url) + '" alt="' +
+        esc(work.title) + ' 사진 ' + (index + 1) + '"' +
+        (index === 0 ? '' : ' loading="lazy"') + '>';
+    }).join('');
+
+    var dots = images.map(function (url, index) {
+      return '<button class="work-gallery__dot" type="button" data-gallery-go="' + index + '" ' +
+        'aria-label="' + (index + 1) + '번째 사진 보기"></button>';
+    }).join('');
+
+    return '<div class="' + artBox + ' work-detail__art--gallery"' + attrs + ' data-work-gallery>' +
+      '<div class="work-gallery__viewport" data-gallery-viewport tabindex="0" role="group" ' +
+      'aria-label="작품 사진 ' + images.length + '장 — 옆으로 넘겨 볼 수 있어요">' +
+      slides +
+      '</div>' +
+      '<button class="work-gallery__nav work-gallery__nav--prev" type="button" data-gallery-prev aria-label="이전 사진">‹</button>' +
+      '<button class="work-gallery__nav work-gallery__nav--next" type="button" data-gallery-next aria-label="다음 사진">›</button>' +
+      '<span class="work-gallery__count" data-gallery-count aria-hidden="true">1 / ' + images.length + '</span>' +
+      '<div class="work-gallery__dots">' + dots + '</div>' +
+      stateChip +
+      '</div>';
+  }
+
+  /* 넘겨 보기: 좌우 버튼 · 점 · 터치 스와이프(가로 스크롤) · 키보드 좌우 화살표 */
+  function bindWorkGallery() {
+    var gallery = document.querySelector('[data-work-gallery]');
+    if (!gallery || gallery.getAttribute('data-gallery-ready') === '1') return;
+    gallery.setAttribute('data-gallery-ready', '1');
+
+    var viewport = gallery.querySelector('[data-gallery-viewport]');
+    if (!viewport) return;
+
+    var slides = Array.prototype.slice.call(viewport.querySelectorAll('.work-gallery__slide'));
+    if (slides.length < 2) return;
+
+    var prev = gallery.querySelector('[data-gallery-prev]');
+    var next = gallery.querySelector('[data-gallery-next]');
+    var counter = gallery.querySelector('[data-gallery-count]');
+    var dots = Array.prototype.slice.call(gallery.querySelectorAll('[data-gallery-go]'));
+    var current = 0;
+
+    function sync(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      if (counter) counter.textContent = (current + 1) + ' / ' + slides.length;
+      dots.forEach(function (dot, i) {
+        dot.classList.toggle('is-active', i === current);
+        dot.setAttribute('aria-current', i === current ? 'true' : 'false');
+      });
+      if (prev) prev.disabled = current === 0;
+      if (next) next.disabled = current === slides.length - 1;
+    }
+
+    function goTo(index) {
+      var target = Math.max(0, Math.min(slides.length - 1, index));
+      var width = viewport.clientWidth || 0;
+      if (width && typeof viewport.scrollTo === 'function') {
+        viewport.scrollTo({ left: target * width, behavior: 'smooth' });
+      } else {
+        viewport.scrollLeft = target * width;
+      }
+      sync(target);
+    }
+
+    var ticking = false;
+    viewport.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        ticking = false;
+        var width = viewport.clientWidth || 1;
+        sync(Math.round(viewport.scrollLeft / width));
+      });
+    });
+
+    if (prev) prev.addEventListener('click', function () { goTo(current - 1); });
+    if (next) next.addEventListener('click', function () { goTo(current + 1); });
+    dots.forEach(function (dot, i) {
+      dot.addEventListener('click', function () { goTo(i); });
+    });
+    viewport.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); goTo(current - 1); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); goTo(current + 1); }
+    });
+
+    sync(0);
   }
 
   function setText(selector, text, root) {
@@ -421,6 +539,7 @@
       '<a class="work__art ' + artClass(work) + '" href="' + url + '" data-field="' + esc(work.field) + '" ' +
       'aria-label="' + esc(work.title) + ' — ' + esc(work.field) + ' 작품 보기">' +
       artInner(work) +
+      imageCountBadge(work) +
       '<span class="work__state">' + esc(work.status) + '</span>' +
       '</a>' +
       '<div class="work__body" data-field="' + esc(work.field) + '">' +
@@ -1096,10 +1215,7 @@
     if (host) {
       host.outerHTML = '' +
         '<article class="work-detail" id="work-detail">' +
-        '<div class="work-detail__art ' + artClass(work) + '" data-field="' + esc(work.field) + '">' +
-        artInner(work) +
-        '<span class="work__state">' + esc(work.status) + '</span>' +
-        '</div>' +
+        workMediaHTML(work) +
         '<div class="work-detail__body">' +
         '<div class="work-detail__top"><span class="tag">' + esc(work.field) + '</span>' +
         (work.is_hidden ? '<span class="badge-hidden">관리자 숨김</span>' : '') +
@@ -1125,6 +1241,7 @@
     }
 
     bindLikes();
+    bindWorkGallery();
     document.getElementById('work-detail').addEventListener('click', async function (event) {
       var del = event.target.closest ? event.target.closest('[data-delete-work]') : null;
       if (!del) return;
@@ -1236,17 +1353,18 @@
     var gate = document.getElementById('register-gate');
     if (!form) return;
 
+    var MAX_IMAGES = 10;
     var errorEl = form.querySelector('[data-form-error]');
     var fileInput = document.getElementById('work-image-file');
-    var urlInput = form.querySelector('[name="image_url"]');
     var preview = document.getElementById('image-preview');
-    var previewImg = preview ? preview.querySelector('img') : null;
+    var imageList = document.getElementById('image-list');
     var previewNote = preview ? preview.querySelector('[data-image-note]') : null;
     var clearImage = document.getElementById('image-clear');
     var submit = form.querySelector('button[type="submit"]');
     var fieldButtons = Array.prototype.slice.call(form.querySelectorAll('[data-pick-field]'));
     var picked = { field: '문학', status: '완성' };
-    var pendingImage = null;
+    var pendingImages = [];
+    var preparing = false;
 
     function showError(message) {
       if (!errorEl) return;
@@ -1284,32 +1402,118 @@
       radio.addEventListener('change', function () { picked.status = radio.value; });
     });
 
+    /* 고른 사진 미리보기 — 순번과 개별 빼기 버튼을 함께 보여 줍니다. */
+    function releasePreview(item) {
+      if (item && item.previewUrl) {
+        try { URL.revokeObjectURL(item.previewUrl); } catch (err) { /* 이미 해제됨 */ }
+        item.previewUrl = '';
+      }
+    }
+
+    function renderImagePreview() {
+      if (!preview) return;
+
+      if (!pendingImages.length) {
+        preview.hidden = true;
+        if (imageList) imageList.innerHTML = '';
+        if (previewNote) previewNote.textContent = '';
+        return;
+      }
+
+      preview.hidden = false;
+      if (imageList) {
+        imageList.innerHTML = pendingImages.map(function (item, index) {
+          return '<li class="image-thumb">' +
+            '<img src="' + esc(item.previewUrl) + '" alt="' + (index + 1) + '번째 사진 미리보기">' +
+            '<span class="image-thumb__num" aria-hidden="true">' + (index + 1) + '</span>' +
+            '<button class="image-thumb__del" type="button" data-remove-image="' + index + '" ' +
+            'aria-label="' + (index + 1) + '번째 사진 빼기">×</button>' +
+            '</li>';
+        }).join('');
+      }
+      if (previewNote) {
+        var total = pendingImages.reduce(function (sum, item) {
+          return sum + (item.blob ? item.blob.size : 0);
+        }, 0);
+        previewNote.textContent = pendingImages.length + '장 고름 · 모두 ' +
+          Math.max(1, Math.round(total / 1024)) + 'KB (자동으로 줄였어요)';
+      }
+    }
+
+    function removeImageAt(index) {
+      var item = pendingImages[index];
+      if (!item) return;
+      releasePreview(item);
+      pendingImages.splice(index, 1);
+      renderImagePreview();
+    }
+
     if (fileInput) {
       fileInput.addEventListener('change', async function () {
-        var file = fileInput.files && fileInput.files[0];
-        if (!file) return;
+        var files = Array.prototype.slice.call(fileInput.files || []);
+        /* 같은 사진을 다시 골라도 또 담을 수 있도록 입력칸을 비워 둡니다. */
+        fileInput.value = '';
+        if (!files.length) return;
         hideError();
+
+        var room = MAX_IMAGES - pendingImages.length;
+        if (room <= 0) {
+          showError('사진은 최대 ' + MAX_IMAGES + '장까지 올릴 수 있어요. 먼저 몇 장을 빼 주세요.');
+          return;
+        }
+        if (files.length > room) {
+          files = files.slice(0, room);
+          toast('사진은 ' + MAX_IMAGES + '장까지 담을 수 있어요. ' + files.length + '장만 더 담았어요.');
+        }
+
+        preparing = true;
+        var submitLabel = submit.textContent;
+        var failed = 0;
         try {
-          var blob = await compressImage(file, 1200, 0.82);
-          pendingImage = { blob: blob, name: file.name };
-          if (preview && previewImg) {
-            preview.hidden = false;
-            previewImg.src = URL.createObjectURL(blob);
-            if (previewNote) {
-              previewNote.textContent = '사진 첨부됨 · ' + Math.round(blob.size / 1024) + 'KB (자동으로 줄였어요)';
+          for (var i = 0; i < files.length; i++) {
+            submit.disabled = true;
+            submit.textContent = files.length > 1
+              ? '사진 줄이는 중 (' + (i + 1) + '/' + files.length + ')…'
+              : '사진 줄이는 중…';
+            try {
+              var blob = await compressImage(files[i], 1200, 0.82);
+              pendingImages.push({
+                blob: blob,
+                name: files[i].name,
+                previewUrl: URL.createObjectURL(blob)
+              });
+            } catch (err) {
+              failed += 1;
             }
           }
-        } catch (err) {
-          showError(err.message);
+        } finally {
+          preparing = false;
+          submit.disabled = false;
+          submit.textContent = submitLabel;
+          renderImagePreview();
         }
+        if (failed) {
+          showError(failed === files.length
+            ? '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'
+            : '사진 ' + failed + '장을 읽지 못해 담지 못했어요.');
+        }
+      });
+    }
+
+    if (preview) {
+      preview.addEventListener('click', function (event) {
+        var del = event.target.closest ? event.target.closest('[data-remove-image]') : null;
+        if (!del) return;
+        removeImageAt(Number(del.getAttribute('data-remove-image')));
       });
     }
 
     if (clearImage) {
       clearImage.addEventListener('click', function () {
-        pendingImage = null;
+        pendingImages.forEach(releasePreview);
+        pendingImages = [];
         if (fileInput) fileInput.value = '';
-        if (preview) preview.hidden = true;
+        renderImagePreview();
       });
     }
 
@@ -1332,15 +1536,26 @@
         return showError('작품 링크는 https:// 로 시작해야 해요.');
       }
 
+      if (preparing) {
+        return showError('사진을 준비하는 중이에요. 잠시만 기다렸다가 다시 눌러 주세요.');
+      }
+
       submit.disabled = true;
       var label = submit.textContent;
       submit.textContent = '거는 중…';
 
       try {
         var finalImage = imageUrl || null;
-        if (pendingImage) {
-          submit.textContent = '사진 올리는 중…';
-          finalImage = await Store.uploadImage(pendingImage.blob, pendingImage.name);
+        if (pendingImages.length) {
+          /* 여러 장이면 차례로 올리고, 1장은 주소 하나, 2장 이상은 JSON 배열로 저장합니다. */
+          var uploaded = [];
+          for (var n = 0; n < pendingImages.length; n++) {
+            submit.textContent = pendingImages.length > 1
+              ? '사진 올리는 중 (' + (n + 1) + '/' + pendingImages.length + ')…'
+              : '사진 올리는 중…';
+            uploaded.push(await Store.uploadImage(pendingImages[n].blob, pendingImages[n].name));
+          }
+          finalImage = uploaded.length === 1 ? uploaded[0] : JSON.stringify(uploaded);
         }
 
         var work = await Store.createArtwork({
@@ -3047,7 +3262,7 @@
         } else {
           var top = works[0];
           featured.innerHTML = '<article class="featured" data-field="' + esc(top.field) + '">' +
-            '<div class="featured__art ' + artClass(top) + '">' + artInner(top) +
+            '<div class="featured__art ' + artClass(top) + '">' + artInner(top) + imageCountBadge(top) +
             '<span class="work__state">' + esc(top.status) + '</span></div>' +
             '<div class="featured__body">' +
             '<p class="featured__label">대표 작품 · ' + esc(top.field) + '</p>' +

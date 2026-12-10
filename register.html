@@ -128,18 +128,20 @@
         </label>
 
         <div class="form-field">
-          <span>사진 <em>(선택)</em></span>
+          <span>사진 <em>(선택 · 최대 10장)</em></span>
           <div class="image-picker">
             <div class="image-picker__row">
-              <input type="file" id="work-image-file" accept="image/*" class="sr-only">
+              <input type="file" id="work-image-file" accept="image/*" multiple class="sr-only">
               <label class="btn btn--ghost btn--sm" for="work-image-file">사진 고르기</label>
               <input class="input" type="url" name="image_url" placeholder="또는 이미지 주소 https://...">
             </div>
-            <p class="form-note">휴대폰에서 고른 사진은 최대 1200px로 자동으로 줄여 올려요.</p>
-            <div class="image-preview" id="image-preview" hidden>
-              <img alt="고른 사진 미리보기">
-              <span class="image-preview__note" data-image-note></span>
-              <button class="image-preview__clear" type="button" id="image-clear">빼기</button>
+            <p class="form-note">여러 장을 한꺼번에 골라도 돼요. 카드뉴스처럼 작품 보기에서 넘겨 볼 수 있어요. 고른 사진은 최대 1200px로 자동으로 줄여 올립니다.</p>
+            <div class="image-preview image-preview--multi" id="image-preview" hidden>
+              <ul class="image-preview__list" id="image-list"></ul>
+              <div class="image-preview__foot">
+                <span class="image-preview__note" data-image-note></span>
+                <button class="image-preview__clear" type="button" id="image-clear">모두 빼기</button>
+              </div>
             </div>
           </div>
         </div>

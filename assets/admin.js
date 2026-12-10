@@ -221,8 +221,11 @@
     }
 
     host.innerHTML = list.map(function (work) {
-      var thumb = work.image_url
-        ? '<img src="' + esc(work.image_url) + '" alt="">'
+      var images = Store.parseImageUrls
+        ? Store.parseImageUrls(work.image_url)
+        : (work.image_url ? [work.image_url] : []);
+      var thumb = images.length
+        ? '<img src="' + esc(images[0]) + '" alt="">'
         : esc(work.emoji || FIELD_EMOJI[work.field] || '✦');
 
       return '<div class="admin-row" data-work-row="' + esc(work.id) + '">' +
