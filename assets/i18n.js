@@ -776,6 +776,11 @@
     },
     "(선택)": { en: "(optional)", ja: "（任意）", zh: "（可选）" },
     "사진 고르기": { en: "Choose Photos", ja: "写真を選ぶ", zh: "选择照片" },
+    "또는 이미지 주소 https://...": {
+      en: "or an image URL https://…",
+      ja: "または画像URL https://…",
+      zh: "或图片地址 https://…"
+    },
     "휴대폰에서 고른 사진은 최대 1200px로 자동으로 줄여 올려요.": {
       en: "Photos chosen on your phone are resized to 1200px before upload.",
       ja: "スマホで選んだ写真は最大1200pxに自動で縮小してアップロードします。",
