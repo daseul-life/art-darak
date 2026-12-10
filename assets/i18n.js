@@ -775,7 +775,7 @@
       zh: "在这个领域的首次尝试"
     },
     "(선택)": { en: "(optional)", ja: "（任意）", zh: "（可选）" },
-    "사진 고르기": { en: "Choose a Photo", ja: "写真を選ぶ", zh: "选择照片" },
+    "사진 고르기": { en: "Choose Photos", ja: "写真を選ぶ", zh: "选择照片" },
     "휴대폰에서 고른 사진은 최대 1200px로 자동으로 줄여 올려요.": {
       en: "Photos chosen on your phone are resized to 1200px before upload.",
       ja: "スマホで選んだ写真は最大1200pxに自動で縮小してアップロードします。",
@@ -859,7 +859,88 @@
       en: "Search by work title or pen name",
       ja: "作品名やペンネームで探す",
       zh: "按作品名或笔名查找"
-    }
+    },
+
+    /* ── 작품 사진 여러 장 (등록 · 미리보기 · 넘겨 보기) ─────────────
+       숫자가 들어가는 문구는 app.js가 {n} 자리에 값을 넣어 이 키로 번역합니다. */
+    "(선택 · 최대 10장)": {
+      en: "(optional · up to 10 photos)",
+      ja: "（任意・最大10枚）",
+      zh: "（可选 · 最多 10 张）"
+    },
+    "여러 장을 한꺼번에 골라도 돼요. 카드뉴스처럼 작품 보기에서 넘겨 볼 수 있어요. 고른 사진은 최대 1200px로 자동으로 줄여 올립니다.": {
+      en: "You can choose several photos at once. In the work view you can flip through them like a card news. Chosen photos are resized to 1200px before upload.",
+      ja: "何枚でもまとめて選べます。作品ページではカードニュースのように1枚ずつめくって見られます。選んだ写真は最大1200pxに自動で縮小してアップロードします。",
+      zh: "可以一次选择多张照片。在作品页面里能像卡片新闻一样一张张翻看。选好的照片会自动缩小到最大 1200px 再上传。"
+    },
+    "모두 빼기": { en: "Remove All", ja: "すべて外す", zh: "全部移除" },
+    "{n}장": { en: "{n} photos", ja: "{n}枚", zh: "{n}张" },
+    "사진 {n}장": { en: "{n} photos", ja: "写真{n}枚", zh: "{n} 张照片" },
+    "{n}번째 사진 보기": {
+      en: "View photo {n}",
+      ja: "{n}枚目の写真を見る",
+      zh: "查看第 {n} 张照片"
+    },
+    "작품 사진 {n}장 — 옆으로 넘겨 볼 수 있어요": {
+      en: "Work photos ({n}) — swipe or use the arrows to browse",
+      ja: "作品写真{n}枚 — 横にめくって見られます",
+      zh: "作品照片 {n} 张 — 可以左右翻看"
+    },
+    "이전 사진": { en: "Previous photo", ja: "前の写真", zh: "上一张照片" },
+    "다음 사진": { en: "Next photo", ja: "次の写真", zh: "下一张照片" },
+    "{title} 사진 {n}": { en: "{title} — photo {n}", ja: "{title} 写真{n}", zh: "{title} 照片 {n}" },
+    "{n}번째 사진 미리보기": {
+      en: "Preview of photo {n}",
+      ja: "{n}枚目の写真のプレビュー",
+      zh: "第 {n} 张照片预览"
+    },
+    "{n}번째 사진 빼기": {
+      en: "Remove photo {n}",
+      ja: "{n}枚目の写真を外す",
+      zh: "移除第 {n} 张照片"
+    },
+    "{n}장 고름 · 모두 {kb}KB (자동으로 줄였어요)": {
+      en: "{n} chosen · {kb}KB in total (auto-resized)",
+      ja: "{n}枚選択 · 合計{kb}KB（自動で縮小）",
+      zh: "已选 {n} 张 · 共 {kb}KB（已自动缩小）"
+    },
+    "사진은 최대 {max}장까지 올릴 수 있어요. 먼저 몇 장을 빼 주세요.": {
+      en: "You can add up to {max} photos. Please remove some first.",
+      ja: "写真は最大{max}枚までです。先に何枚か外してください。",
+      zh: "最多只能添加 {max} 张照片。请先移除几张。"
+    },
+    "사진은 {max}장까지 담을 수 있어요. {added}장만 더 담았어요.": {
+      en: "You can add up to {max} photos. Only {added} more were added.",
+      ja: "写真は{max}枚までです。{added}枚だけ追加しました。",
+      zh: "最多可添加 {max} 张照片。只再添加了 {added} 张。"
+    },
+    "사진 줄이는 중 ({n}/{total})…": {
+      en: "Resizing photos ({n}/{total})…",
+      ja: "写真を縮小中（{n}/{total}）…",
+      zh: "正在缩小照片（{n}/{total}）…"
+    },
+    "사진 줄이는 중…": { en: "Resizing photo…", ja: "写真を縮小中…", zh: "正在缩小照片…" },
+    "사진을 읽지 못했어요. 다른 사진으로 해 보세요.": {
+      en: "Couldn't read the photo. Please try another one.",
+      ja: "写真を読み込めませんでした。別の写真で試してください。",
+      zh: "无法读取照片。请换一张试试。"
+    },
+    "사진 {n}장을 읽지 못해 담지 못했어요.": {
+      en: "{n} photos couldn't be read, so they weren't added.",
+      ja: "写真{n}枚を読み込めず追加できませんでした。",
+      zh: "有 {n} 张照片无法读取，未能添加。"
+    },
+    "사진을 준비하는 중이에요. 잠시만 기다렸다가 다시 눌러 주세요.": {
+      en: "The photos are still being prepared. Please wait a moment and press again.",
+      ja: "写真を準備しています。少し待ってからもう一度押してください。",
+      zh: "照片还在准备中。请稍等一下再按。"
+    },
+    "사진 올리는 중 ({n}/{total})…": {
+      en: "Uploading photos ({n}/{total})…",
+      ja: "写真をアップロード中（{n}/{total}）…",
+      zh: "正在上传照片（{n}/{total}）…"
+    },
+    "사진 올리는 중…": { en: "Uploading photo…", ja: "写真をアップロード中…", zh: "正在上传照片…" }
   };
   Object.keys(EXTRA).forEach((key) => {
     DICT[key] = EXTRA[key].en;
@@ -1228,6 +1309,10 @@
     ensurePicker();
     updatePicker();
     translating = false;
+    // 숫자가 들어가 앱이 직접 번역한 문구(사진 장수·넘겨 보기 등)도 함께 바뀌도록 알립니다.
+    try {
+      document.dispatchEvent(new CustomEvent("artdarak:languagechange", { detail: { lang } }));
+    } catch (_) { /* 예전 브라우저는 알림 없이 지나갑니다 */ }
   }
 
   function start() {

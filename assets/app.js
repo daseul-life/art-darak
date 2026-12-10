@@ -148,6 +148,43 @@
     return Number(value || 0).toLocaleString('ko-KR');
   }
 
+  /* ============================================================
+     0-a. 언어 (assets/i18n.js 와 이어 쓰기)
+     ------------------------------------------------------------
+     · 화면에 있는 글은 i18n.js 가 그대로 번역합니다.
+     · 숫자가 들어가는 문구(사진 3장, 사진 줄이는 중 (1/4)…)는 키를
+       그대로 담을 수 없어, i18n.js 의 사전을 tr() 로 불러 씁니다.
+       사전 키는 assets/i18n.js 의 EXTRA 에 있고 {n} 자리에 값을 넣습니다.
+     · 언어를 바꾸면 i18n.js 가 artdarak:languagechange 를 알려 주고,
+       그때 앱이 직접 번역한 문구를 다시 그립니다.
+     ============================================================ */
+  function tr(phrase, vars) {
+    var api = window.ARTDARAK_I18N;
+    var text = phrase;
+    if (api && typeof api.translate === 'function') {
+      try { text = api.translate(phrase, api.getLanguage()); } catch (err) { text = phrase; }
+      if (typeof text !== 'string' || !text) text = phrase;
+    }
+    if (vars) {
+      Object.keys(vars).forEach(function (key) {
+        text = text.split('{' + key + '}').join(String(vars[key]));
+      });
+    }
+    return text;
+  }
+
+  /* 작품 등록 화면의 사진 미리보기를 언어에 맞춰 다시 그리는 함수 (initRegister 가 넣어 둡니다) */
+  var registerPreviewRefresh = null;
+
+  /* 언어를 바꾸면 앱이 직접 번역한 문구를 다시 그립니다. */
+  function bindLanguageRefresh() {
+    document.addEventListener('artdarak:languagechange', function () {
+      refreshImageCounts();
+      refreshGalleryLabels();
+      if (typeof registerPreviewRefresh === 'function') registerPreviewRefresh();
+    });
+  }
+
   function initial(text) {
     var name = String(text || '').trim();
     return name ? name.slice(0, 1) : '✦';
@@ -386,8 +423,24 @@
   function imageCountBadge(work) {
     var images = workImages(work);
     if (images.length < 2) return '';
-    return '<span class="work__count" aria-label="사진 ' + images.length + '장">' +
-      images.length + '장</span>';
+    return imageCountBadgeHTML(images.length);
+  }
+
+  /* 장수 배지는 숫자가 들어가 앱이 직접 번역합니다. i18n의 자동 번역에서 빼 두고
+     (data-no-i18n) 언어를 바꿀 때 refreshImageCounts()로 다시 채웁니다. */
+  function imageCountBadgeHTML(count) {
+    return '<span class="work__count" data-no-i18n data-image-count="' + count + '" ' +
+      'aria-label="' + esc(tr('사진 {n}장', { n: count })) + '">' +
+      esc(tr('{n}장', { n: count })) + '</span>';
+  }
+
+  function refreshImageCounts() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-image-count]'), function (el) {
+      var count = Number(el.getAttribute('data-image-count')) || 0;
+      if (count < 2) return;
+      el.textContent = tr('{n}장', { n: count });
+      el.setAttribute('aria-label', tr('사진 {n}장', { n: count }));
+    });
   }
 
   /* 작품 보기의 사진 영역 — 한 장이면 지금처럼, 여러 장이면 넘겨 보는 카드뉴스로. */
@@ -404,26 +457,53 @@
 
     var slides = images.map(function (url, index) {
       return '<img class="work-gallery__slide" src="' + esc(url) + '" alt="' +
-        esc(work.title) + ' 사진 ' + (index + 1) + '"' +
+        esc(tr('{title} 사진 {n}', { title: work.title || '', n: index + 1 })) + '"' +
+        ' data-slide-title="' + esc(work.title || '') + '"' +
         (index === 0 ? '' : ' loading="lazy"') + '>';
     }).join('');
 
     var dots = images.map(function (url, index) {
-      return '<button class="work-gallery__dot" type="button" data-gallery-go="' + index + '" ' +
-        'aria-label="' + (index + 1) + '번째 사진 보기"></button>';
+      return '<button class="work-gallery__dot" type="button" data-no-i18n data-gallery-go="' + index + '" ' +
+        'aria-label="' + esc(tr('{n}번째 사진 보기', { n: index + 1 })) + '"></button>';
     }).join('');
 
-    return '<div class="' + artBox + ' work-detail__art--gallery"' + attrs + ' data-work-gallery>' +
-      '<div class="work-gallery__viewport" data-gallery-viewport tabindex="0" role="group" ' +
-      'aria-label="작품 사진 ' + images.length + '장 — 옆으로 넘겨 볼 수 있어요">' +
+    return '<div class="' + artBox + ' work-detail__art--gallery"' + attrs +
+      ' data-work-gallery data-gallery-total="' + images.length + '">' +
+      '<div class="work-gallery__viewport" data-gallery-viewport data-no-i18n tabindex="0" role="group" ' +
+      'aria-label="' + esc(tr('작품 사진 {n}장 — 옆으로 넘겨 볼 수 있어요', { n: images.length })) + '">' +
       slides +
       '</div>' +
-      '<button class="work-gallery__nav work-gallery__nav--prev" type="button" data-gallery-prev aria-label="이전 사진">‹</button>' +
-      '<button class="work-gallery__nav work-gallery__nav--next" type="button" data-gallery-next aria-label="다음 사진">›</button>' +
-      '<span class="work-gallery__count" data-gallery-count aria-hidden="true">1 / ' + images.length + '</span>' +
-      '<div class="work-gallery__dots">' + dots + '</div>' +
+      '<button class="work-gallery__nav work-gallery__nav--prev" type="button" data-no-i18n data-gallery-prev ' +
+      'aria-label="' + esc(tr('이전 사진')) + '">‹</button>' +
+      '<button class="work-gallery__nav work-gallery__nav--next" type="button" data-no-i18n data-gallery-next ' +
+      'aria-label="' + esc(tr('다음 사진')) + '">›</button>' +
+      '<span class="work-gallery__count" data-gallery-count data-no-i18n aria-hidden="true">1 / ' + images.length + '</span>' +
+      '<div class="work-gallery__dots" data-no-i18n>' + dots + '</div>' +
       stateChip +
       '</div>';
+  }
+
+  /* 언어를 바꾸면 넘겨 보기 버튼·점·사진 설명(aria-label/alt)도 함께 바꿉니다. */
+  function refreshGalleryLabels() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-work-gallery]'), function (gallery) {
+      var total = Number(gallery.getAttribute('data-gallery-total')) || 0;
+      var viewport = gallery.querySelector('[data-gallery-viewport]');
+      if (viewport && total) {
+        viewport.setAttribute('aria-label', tr('작품 사진 {n}장 — 옆으로 넘겨 볼 수 있어요', { n: total }));
+      }
+      var prev = gallery.querySelector('[data-gallery-prev]');
+      if (prev) prev.setAttribute('aria-label', tr('이전 사진'));
+      var next = gallery.querySelector('[data-gallery-next]');
+      if (next) next.setAttribute('aria-label', tr('다음 사진'));
+      Array.prototype.forEach.call(gallery.querySelectorAll('[data-gallery-go]'), function (dot) {
+        var order = (Number(dot.getAttribute('data-gallery-go')) || 0) + 1;
+        dot.setAttribute('aria-label', tr('{n}번째 사진 보기', { n: order }));
+      });
+      Array.prototype.forEach.call(gallery.querySelectorAll('.work-gallery__slide'), function (slide, index) {
+        var title = slide.getAttribute('data-slide-title') || '';
+        slide.setAttribute('alt', tr('{title} 사진 {n}', { title: title, n: index + 1 }));
+      });
+    });
   }
 
   /* 넘겨 보기: 좌우 버튼 · 점 · 터치 스와이프(가로 스크롤) · 키보드 좌우 화살표 */
@@ -1423,11 +1503,12 @@
       preview.hidden = false;
       if (imageList) {
         imageList.innerHTML = pendingImages.map(function (item, index) {
-          return '<li class="image-thumb">' +
-            '<img src="' + esc(item.previewUrl) + '" alt="' + (index + 1) + '번째 사진 미리보기">' +
+          return '<li class="image-thumb" data-no-i18n>' +
+            '<img src="' + esc(item.previewUrl) + '" alt="' +
+            esc(tr('{n}번째 사진 미리보기', { n: index + 1 })) + '">' +
             '<span class="image-thumb__num" aria-hidden="true">' + (index + 1) + '</span>' +
             '<button class="image-thumb__del" type="button" data-remove-image="' + index + '" ' +
-            'aria-label="' + (index + 1) + '번째 사진 빼기">×</button>' +
+            'aria-label="' + esc(tr('{n}번째 사진 빼기', { n: index + 1 })) + '">×</button>' +
             '</li>';
         }).join('');
       }
@@ -1435,8 +1516,10 @@
         var total = pendingImages.reduce(function (sum, item) {
           return sum + (item.blob ? item.blob.size : 0);
         }, 0);
-        previewNote.textContent = pendingImages.length + '장 고름 · 모두 ' +
-          Math.max(1, Math.round(total / 1024)) + 'KB (자동으로 줄였어요)';
+        previewNote.textContent = tr('{n}장 고름 · 모두 {kb}KB (자동으로 줄였어요)', {
+          n: pendingImages.length,
+          kb: Math.max(1, Math.round(total / 1024))
+        });
       }
     }
 
@@ -1458,12 +1541,15 @@
 
         var room = MAX_IMAGES - pendingImages.length;
         if (room <= 0) {
-          showError('사진은 최대 ' + MAX_IMAGES + '장까지 올릴 수 있어요. 먼저 몇 장을 빼 주세요.');
+          showError(tr('사진은 최대 {max}장까지 올릴 수 있어요. 먼저 몇 장을 빼 주세요.', { max: MAX_IMAGES }));
           return;
         }
         if (files.length > room) {
           files = files.slice(0, room);
-          toast('사진은 ' + MAX_IMAGES + '장까지 담을 수 있어요. ' + files.length + '장만 더 담았어요.');
+          toast(tr('사진은 {max}장까지 담을 수 있어요. {added}장만 더 담았어요.', {
+            max: MAX_IMAGES,
+            added: files.length
+          }));
         }
 
         preparing = true;
@@ -1473,8 +1559,8 @@
           for (var i = 0; i < files.length; i++) {
             submit.disabled = true;
             submit.textContent = files.length > 1
-              ? '사진 줄이는 중 (' + (i + 1) + '/' + files.length + ')…'
-              : '사진 줄이는 중…';
+              ? tr('사진 줄이는 중 ({n}/{total})…', { n: i + 1, total: files.length })
+              : tr('사진 줄이는 중…');
             try {
               var blob = await compressImage(files[i], 1200, 0.82);
               pendingImages.push({
@@ -1494,8 +1580,8 @@
         }
         if (failed) {
           showError(failed === files.length
-            ? '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'
-            : '사진 ' + failed + '장을 읽지 못해 담지 못했어요.');
+            ? tr('사진을 읽지 못했어요. 다른 사진으로 해 보세요.')
+            : tr('사진 {n}장을 읽지 못해 담지 못했어요.', { n: failed }));
         }
       });
     }
@@ -1537,7 +1623,7 @@
       }
 
       if (preparing) {
-        return showError('사진을 준비하는 중이에요. 잠시만 기다렸다가 다시 눌러 주세요.');
+        return showError(tr('사진을 준비하는 중이에요. 잠시만 기다렸다가 다시 눌러 주세요.'));
       }
 
       submit.disabled = true;
@@ -1551,8 +1637,8 @@
           var uploaded = [];
           for (var n = 0; n < pendingImages.length; n++) {
             submit.textContent = pendingImages.length > 1
-              ? '사진 올리는 중 (' + (n + 1) + '/' + pendingImages.length + ')…'
-              : '사진 올리는 중…';
+              ? tr('사진 올리는 중 ({n}/{total})…', { n: n + 1, total: pendingImages.length })
+              : tr('사진 올리는 중…');
             uploaded.push(await Store.uploadImage(pendingImages[n].blob, pendingImages[n].name));
           }
           finalImage = uploaded.length === 1 ? uploaded[0] : JSON.stringify(uploaded);
@@ -1579,6 +1665,7 @@
 
     syncAuth();
     Store.onAuth(syncAuth);
+    registerPreviewRefresh = renderImagePreview;
   }
 
   /* ============================================================
@@ -3902,6 +3989,7 @@
     setupCalmCorner();
     bindGlobalClicks();
     bindLikes(document);
+    bindLanguageRefresh();
 
     try {
       await Store.init();
